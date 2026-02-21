@@ -76,6 +76,15 @@ class ConfluenceClient:
         resp.raise_for_status()
         return resp.content
 
+    def get_all_spaces(self) -> list[dict]:
+        """Get all spaces."""
+        resp = self.client.get(
+            f"{self.base_url}/rest/api/space",
+            params={"limit": 200},
+        )
+        resp.raise_for_status()
+        return resp.json().get("results", [])
+
 
 class XWikiClient:
     def __init__(self, base_url: str, user: str, password: str):
@@ -87,7 +96,7 @@ class XWikiClient:
                  content: str, syntax: str = "xwiki/2.1"):
         """Create or update an XWiki page."""
         page_xml = self._build_xml(title, content, syntax)
-        url = f"{self.base_url}/xwiki/rest/wikis/xwiki/spaces/{space}/pages/{page_name}"
+        url = f"{self.base_url}/rest/wikis/xwiki/spaces/{space}/pages/{page_name}"
         resp = self.client.put(
             url,
             content=page_xml,
@@ -99,7 +108,7 @@ class XWikiClient:
     def upload_attachment(self, space: str, page: str, filename: str,
                          data: bytes, content_type: str = "application/octet-stream"):
         url = (
-            f"{self.base_url}/xwiki/rest/wikis/xwiki/spaces/{space}"
+            f"{self.base_url}/rest/wikis/xwiki/spaces/{space}"
             f"/pages/{page}/attachments/{filename}"
         )
         resp = self.client.put(
@@ -202,12 +211,20 @@ def confluence_storage_to_xwiki(storage_html: str) -> str:
         text, flags=re.DOTALL,
     )
 
-    # Info/warning/note macros
-    for macro in ["info", "warning", "note", "tip"]:
+    # Info/warning/note/tip macros → XWiki equivalents
+    # XWiki has: info, warning, error, success (but NOT note/tip)
+    _confluence_to_xwiki_macro = {
+        "info": "info",
+        "warning": "warning",
+        "note": "warning",      # Confluence "note" → XWiki "warning" (yellow box)
+        "tip": "success",       # Confluence "tip"  → XWiki "success" (green box)
+        "error": "error",
+    }
+    for confluence_macro, xwiki_macro in _confluence_to_xwiki_macro.items():
         text = re.sub(
-            rf'<ac:structured-macro[^>]*ac:name="{macro}"[^>]*>.*?'
+            rf'<ac:structured-macro[^>]*ac:name="{confluence_macro}"[^>]*>.*?'
             rf"<ac:rich-text-body>(.*?)</ac:rich-text-body>.*?</ac:structured-macro>",
-            rf"\n{{{{{macro}}}}}\n\1\n{{{{{macro}}}}}\n",
+            rf"\n{{{{{xwiki_macro}}}}}\n\1\n{{{{/{xwiki_macro}}}}}\n",
             text, flags=re.DOTALL,
         )
 
@@ -240,15 +257,17 @@ def build_page_tree(pages: list[dict]) -> dict[str, list[dict]]:
     return tree
 
 
-def migrate(args):
-    confluence = ConfluenceClient(args.confluence_url, args.confluence_user, args.confluence_password)
-    xwiki = XWikiClient(args.xwiki_url, args.xwiki_user, args.xwiki_password)
+def migrate_space(confluence, xwiki, space_key: str, space_name: str, dry_run: bool):
+    """Migrate a single Confluence space to XWiki."""
+    print(f"\n{'='*60}")
+    print(f"Space: {space_name} ({space_key})")
+    print(f"{'='*60}")
 
-    print(f"Fetching pages from Confluence space '{args.space}'...")
-    pages = confluence.get_space_pages(args.space)
-    print(f"Found {len(pages)} pages")
+    pages = confluence.get_space_pages(space_key)
+    print(f"  Found {len(pages)} pages")
 
-    xwiki_space = f"Confluence_{args.space}"
+    # Clean space key for XWiki (~ not allowed)
+    xwiki_space = f"Confluence.{space_key.replace('~', '_')}"
     migrated = 0
     errors = []
 
@@ -261,25 +280,21 @@ def migrate(args):
         if not page_name:
             page_name = f"Page_{page_id}"
 
-        print(f"  Migrating: {title} → {xwiki_space}/{page_name}")
-
-        if args.dry_run:
+        if dry_run:
+            print(f"  [DRY] {title}")
             migrated += 1
             continue
 
         try:
-            # Convert content
             xwiki_content = confluence_storage_to_xwiki(storage_body)
 
-            # Add migration metadata header
             header = (
                 "{{info}}\n"
-                f"Migrated from Confluence space **{args.space}**, page ID {page_id}.\n"
+                f"Migrated from Confluence space **{space_name}** ({space_key}), page ID {page_id}.\n"
                 "{{/info}}\n\n"
             )
             xwiki_content = header + xwiki_content
 
-            # Create page
             xwiki.put_page(xwiki_space, page_name, title, xwiki_content)
 
             # Migrate attachments
@@ -292,19 +307,47 @@ def migrate(args):
                         att_data = confluence.download_attachment(download_link)
                         media_type = att.get("metadata", {}).get("mediaType", "application/octet-stream")
                         xwiki.upload_attachment(xwiki_space, page_name, att_title, att_data, media_type)
-                        print(f"    Attachment: {att_title}")
+                        print(f"    + {att_title}")
                     except Exception as e:
-                        print(f"    Attachment error ({att_title}): {e}")
+                        print(f"    ! Attachment ({att_title}): {e}")
 
             migrated += 1
+            print(f"  OK  {title}")
         except Exception as e:
-            errors.append(f"{title}: {e}")
-            print(f"    ERROR: {e}")
+            errors.append(f"{space_key}/{title}: {e}")
+            print(f"  ERR {title}: {e}")
 
-    print(f"\nMigration complete: {migrated}/{len(pages)} pages")
-    if errors:
-        print(f"Errors ({len(errors)}):")
-        for err in errors:
+    print(f"  Result: {migrated}/{len(pages)} pages migrated")
+    return migrated, len(pages), errors
+
+
+def migrate(args):
+    confluence = ConfluenceClient(args.confluence_url, args.confluence_user, args.confluence_password)
+    xwiki = XWikiClient(args.xwiki_url, args.xwiki_user, args.xwiki_password)
+
+    if args.space.upper() == "ALL":
+        spaces = confluence.get_all_spaces()
+        print(f"Found {len(spaces)} spaces to migrate")
+    else:
+        spaces = [{"key": args.space, "name": args.space}]
+
+    total_migrated = 0
+    total_pages = 0
+    all_errors = []
+
+    for space in spaces:
+        space_key = space["key"]
+        space_name = space.get("name", space_key)
+        m, t, errs = migrate_space(confluence, xwiki, space_key, space_name, args.dry_run)
+        total_migrated += m
+        total_pages += t
+        all_errors.extend(errs)
+
+    print(f"\n{'='*60}")
+    print(f"MIGRATION COMPLETE: {total_migrated}/{total_pages} pages across {len(spaces)} spaces")
+    if all_errors:
+        print(f"\nErrors ({len(all_errors)}):")
+        for err in all_errors:
             print(f"  - {err}")
 
 
