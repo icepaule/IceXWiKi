@@ -108,6 +108,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ~/.ssh/id_rsa_esxi:/keys/esxi_rsa:ro
       - ~/.ssh/id_ed25519:/keys/synology_ed25519:ro
+      - ~/.ssh/id_autodoc:/keys/autodoc_ed25519:ro
     ports:
       - "${AUTODOC_PORT}:8091"
     restart: unless-stopped
