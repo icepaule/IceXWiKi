@@ -1,0 +1,231 @@
+<title>IceXWiKi – Self-Hosted Knowledge Stack</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Docker-Compose-Stack: XWiki + FastAPI-Bridge (GitHub/Ollama/AnythingLLM) + AutoDoc Infrastruktur-Scanner + Confluence-Migration.">
+<style>
+:root { --primary:#1a56db; --primary-light:#e8effc; --bg:#f8fafc; --card:#ffffff; --text:#1e293b; --text-muted:#64748b; --border:#e2e8f0; --accent:#059669; --accent-light:#ecfdf5; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+.container { max-width:1100px; margin:0 auto; padding:0 24px; }
+header { background:linear-gradient(135deg,#1e3a5f 0%,#1a56db 100%); color:white; padding:60px 0 50px; }
+header h1 { font-size:2.5rem; margin-bottom:12px; display:flex; align-items:center; gap:16px; }
+header .icon { width:48px; height:48px; flex-shrink:0; }
+header p { font-size:1.15rem; opacity:0.9; max-width:700px; }
+.badge { display:inline-block; background:rgba(255,255,255,0.2); padding:4px 12px; border-radius:20px; font-size:0.85rem; margin-top:16px; }
+nav { background:var(--card); border-bottom:1px solid var(--border); position:sticky; top:0; box-shadow:0 1px 3px rgba(0,0,0,0.05); }
+nav .container { display:flex; overflow-x:auto; }
+nav a { padding:14px 20px; text-decoration:none; color:var(--text-muted); font-size:0.9rem; font-weight:500; white-space:nowrap; border-bottom:2px solid transparent; }
+nav a:hover { color:var(--primary); border-bottom-color:var(--primary); }
+section { padding:50px 0; }
+section:nth-child(even) { background:var(--card); }
+h2 { font-size:1.8rem; margin-bottom:24px; }
+h3 { font-size:1.2rem; margin:20px 0 12px; }
+.card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px; margin-top:20px; }
+.card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px; box-shadow:0 1px 3px rgba(0,0,0,0.04); }
+section:nth-child(even) .card { background:var(--bg); }
+.card h3 { margin-top:0; color:var(--primary); }
+.card p { color:var(--text-muted); font-size:0.95rem; }
+table { width:100%; border-collapse:collapse; margin:16px 0; font-size:0.9rem; }
+th, td { padding:10px 14px; text-align:left; border-bottom:1px solid var(--border); }
+th { background:var(--primary-light); color:var(--primary); font-weight:600; }
+.mermaid-wrap { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px; margin:24px 0; overflow-x:auto; }
+section:nth-child(even) .mermaid-wrap { background:var(--bg); }
+pre:not(.mermaid) { background:#1e293b; color:#e2e8f0; padding:20px; border-radius:10px; overflow-x:auto; font-size:0.85rem; }
+code { background:var(--primary-light); padding:2px 6px; border-radius:4px; font-size:0.85rem; }
+pre code { background:none; padding:0; }
+.tech-grid { display:flex; flex-wrap:wrap; gap:12px; margin:20px 0; }
+.tech-item { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:10px 18px; font-size:0.9rem; font-weight:500; }
+section:nth-child(even) .tech-item { background:var(--bg); }
+footer { background:#1e293b; color:#94a3b8; padding:40px 0; text-align:center; font-size:0.85rem; }
+footer a { color:#60a5fa; text-decoration:none; }
+.shot { width:100%; max-width:100%; border-radius:10px; border:1px solid var(--border); margin-top:16px; display:block; }
+.shot-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:20px; margin-top:20px; }
+.shot-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+section:nth-child(even) .shot-card { background:var(--bg); }
+.shot-card p { color:var(--text-muted); font-size:0.85rem; margin-top:10px; }
+</style>
+
+<header>
+  <div class="container">
+    <h1>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H12v18H5.5A1.5 1.5 0 0 1 4 19.5v-15z"/><path d="M20 4.5A1.5 1.5 0 0 0 18.5 3H12v18h6.5a1.5 1.5 0 0 0 1.5-1.5v-15z"/></svg>
+      IceXWiKi
+    </h1>
+    <p>Self-Hosted Knowledge Stack: XWiki kombiniert mit KI-Funktionen, automatischer Infrastruktur-Dokumentation, GitHub-Sync und Confluence-Migration.</p>
+    <span class="badge">Docker Compose · 5 Services · Homelab</span>
+  </div>
+</header>
+
+<nav>
+  <div class="container">
+    <a href="#ueberblick">Überblick</a>
+    <a href="#architektur">Architektur</a>
+    <a href="#screenshots">Screenshots</a>
+    <a href="#techstack">Tech-Stack</a>
+    <a href="#quickstart">Quickstart</a>
+  </div>
+</nav>
+
+<section id="ueberblick">
+  <div class="container">
+    <h2>Überblick</h2>
+    <p>IceXWiKi ist ein selbst gehosteter Wissens-Stack rund um <strong>XWiki</strong> als Wiki-Engine. Eine FastAPI-"Bridge" verbindet das Wiki mit GitHub-Repos, einem lokalen Ollama-LLM und einer AnythingLLM-RAG-Instanz für semantische Suche. Ein zweiter Dienst namens <strong>AutoDoc</strong> scannt die eigene Infrastruktur (Docker, Netzwerk, ESXi, Synology) automatisiert und schreibt KI-annotierte Berichte als Wiki-Seiten zurück. Ein Migrationsskript überführt bestehende Confluence-Spaces inklusive Anhängen in XWiki-Syntax.</p>
+    <div class="card-grid">
+      <div class="card">
+        <h3>Bridge API</h3>
+        <p>FastAPI-Middleware für GitHub-Repo-Sync, Word-Import, KI-Endpunkte (Zusammenfassung, Runbook-Erzeugung, Klassifizierung) und RAG-Ingestion nach AnythingLLM.</p>
+      </div>
+      <div class="card">
+        <h3>AutoDoc</h3>
+        <p>Automatisierte Infrastruktur-Erkennung mit vier Scannern (Docker, Netzwerk/nmap, ESXi, Synology), Web-GUI, Scheduler und KI-Analyse der Ergebnisse via Ollama.</p>
+      </div>
+      <div class="card">
+        <h3>Confluence-Migration</h3>
+        <p>Eigenständiges Python-Skript zur Massenmigration ganzer Confluence-Spaces inkl. Anhängen und Konvertierung von Confluence Storage Format nach XWiki 2.1-Syntax.</p>
+      </div>
+      <div class="card">
+        <h3>RAG-Integration</h3>
+        <p>Wiki-Inhalte werden in AnythingLLM eingespeist, das Ollama sowohl als LLM- als auch als Embedding-Provider nutzt – für semantische Suche über den gesamten Wiki-Bestand.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="architektur">
+  <div class="container">
+    <h2>Architektur</h2>
+    <p>Der Stack besteht aus fünf Docker-Containern (XWiki, PostgreSQL, Bridge, AutoDoc, AnythingLLM). Ollama läuft bewusst extern auf einem separaten Host und wird sowohl von Bridge, AutoDoc als auch AnythingLLM als gemeinsamer LLM-/Embedding-Provider angesprochen.</p>
+    <div class="mermaid-wrap">
+      <pre class="mermaid">
+graph TD
+  subgraph Stack["Docker-Compose-Stack"]
+    XWiki["XWiki<br/>Wiki-Engine :8085"]
+    DB[("PostgreSQL<br/>:5433")]
+    Bridge["Bridge API<br/>FastAPI :8090"]
+    AutoDoc["AutoDoc<br/>FastAPI + GUI :8091"]
+    RAG["AnythingLLM<br/>RAG-Engine :3001"]
+  end
+
+  Ollama[["Ollama LLM-Host<br/>(extern, qwen2.5:14b)"]]
+  GH[("GitHub-Repos")]
+  Conf[("Confluence-Server")]
+  Infra["Infrastruktur:<br/>Docker-Hosts / Subnetze / ESXi / Synology"]
+  Migrate["migrate_confluence.py"]
+
+  XWiki <--> DB
+  Bridge -- "REST, Basic Auth" --> XWiki
+  Bridge -- "Sync" --> GH
+  Bridge -- "Summarize/Runbook/Classify" --> Ollama
+  Bridge -- "Ingest" --> RAG
+  RAG -- "LLM + Embeddings" --> Ollama
+  AutoDoc -- "scannt" --> Infra
+  AutoDoc -- "KI-Analyse" --> Ollama
+  AutoDoc -- "schreibt Seiten" --> XWiki
+  Migrate -- "liest Spaces" --> Conf
+  Migrate -- "schreibt Seiten" --> XWiki
+      </pre>
+    </div>
+    <h3>Datenfluss in Kürze</h3>
+    <table>
+      <tr><th>Von</th><th>Nach</th><th>Zweck</th></tr>
+      <tr><td>Bridge</td><td>XWiki</td><td>Seiten lesen/schreiben via REST (Basic Auth)</td></tr>
+      <tr><td>Bridge</td><td>GitHub</td><td>Repo-Inhalte als Wiki-Seiten synchronisieren</td></tr>
+      <tr><td>Bridge / AutoDoc / AnythingLLM</td><td>Ollama (extern)</td><td>Gemeinsamer LLM- und Embedding-Provider</td></tr>
+      <tr><td>AutoDoc</td><td>Docker/Netzwerk/ESXi/Synology</td><td>Scheduler-gesteuerte Infrastruktur-Scans</td></tr>
+      <tr><td>AutoDoc</td><td>XWiki</td><td>Ergebnisse als Seiten im Space <code>AutoDoc/</code></td></tr>
+      <tr><td>migrate_confluence.py</td><td>Confluence → XWiki</td><td>Einmalige/bedarfsweise Bulk-Migration</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="screenshots">
+  <div class="container">
+    <h2>Screenshots</h2>
+    <p>Auszüge aus der laufenden Instanz.</p>
+    <div class="shot-grid">
+      <div class="shot-card">
+        <img class="shot" src="screenshots/xwiki-home.png" alt="XWiki Startseite">
+        <p>XWiki Startseite</p>
+      </div>
+      <div class="shot-card">
+        <img class="shot" src="screenshots/xwiki-github-space.png" alt="XWiki GitHub-Space">
+        <p>GitHub-synchronisierter Space in XWiki</p>
+      </div>
+      <div class="shot-card">
+        <img class="shot" src="screenshots/xwiki-confluence-spaces.png" alt="Migrierte Confluence-Spaces in XWiki">
+        <p>Migrierte Confluence-Spaces</p>
+      </div>
+      <div class="shot-card">
+        <img class="shot" src="screenshots/bridge-swagger.png" alt="Bridge API Swagger UI">
+        <p>Bridge API – Swagger UI</p>
+      </div>
+      <div class="shot-card">
+        <img class="shot" src="screenshots/autodoc-gui.png" alt="AutoDoc Web GUI">
+        <p>AutoDoc Web-GUI</p>
+      </div>
+      <div class="shot-card">
+        <img class="shot" src="screenshots/autodoc-swagger.png" alt="AutoDoc API Swagger UI">
+        <p>AutoDoc API – Swagger UI</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="techstack">
+  <div class="container">
+    <h2>Tech-Stack</h2>
+    <div class="tech-grid">
+      <div class="tech-item">XWiki (LTS, Tomcat)</div>
+      <div class="tech-item">PostgreSQL 16</div>
+      <div class="tech-item">FastAPI</div>
+      <div class="tech-item">Python 3</div>
+      <div class="tech-item">Ollama (qwen2.5:14b, nomic-embed-text)</div>
+      <div class="tech-item">AnythingLLM</div>
+      <div class="tech-item">Docker Compose</div>
+      <div class="tech-item">APScheduler</div>
+      <div class="tech-item">nmap</div>
+      <div class="tech-item">paramiko (SSH)</div>
+      <div class="tech-item">httpx</div>
+      <div class="tech-item">Pydantic Settings</div>
+    </div>
+  </div>
+</section>
+
+<section id="quickstart">
+  <div class="container">
+    <h2>Quickstart</h2>
+    <p>Konfiguration ausschließlich über <code>.env</code> (nicht versioniert); <code>.env.example</code> enthält nur Platzhalterwerte.</p>
+    <pre><code>git clone https://github.com/icepaule/IceXWiKi.git
+cd IceXWiKi
+
+# Umgebung konfigurieren
+cp .env.example .env
+# .env mit echten Werten füllen (Passwörter, Hosts, Tokens)
+
+# Bauen und starten
+make setup
+# bzw.: docker compose up -d --build
+
+# Nach ca. 2 Minuten Initialisierung erreichbar:
+# XWiki:    http://HOST:8085
+# Bridge:   http://HOST:8090/docs
+# AutoDoc:  http://HOST:8091</code></pre>
+    <h3>Weitere Makefile-Targets</h3>
+    <pre><code>make github-sync   # GitHub-Repo-Sync anstoßen
+make scan-all      # Alle AutoDoc-Scans ausführen
+make logs          # Logs verfolgen</code></pre>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <p>
+      <a href="https://github.com/icepaule/IceXWiKi">Repository auf GitHub</a>
+      &nbsp;·&nbsp;
+      <a href="https://icepaule.github.io/">Weitere Projekte</a>
+    </p>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true, theme:'default'});</script>
